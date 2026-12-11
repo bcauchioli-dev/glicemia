@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1e3a8a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Glicemia">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Minha glicemia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1220);--ink:light-dark(#111827,#f5f6f8);--soft:light-dark(#4b5563,#c3c9d4);--band:light-dark(#1e3a8a,#15224a);--card:light-dark(#eef2fb,#18213a);--line:light-dark(#c9d2e6,#2f3c5c);--acc:#ffd23f;--accink:#111827;--wa:#25d366;--low:light-dark(#b91c1c,#ff8a8a);--lowbg:light-dark(#fde8e8,#3a1418);--high:light-dark(#9a3412,#fdba74);--ok:light-dark(#1d4ed8,#a5c4ff);--s:1}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{font-size:calc(clamp(19px,4.8vw,22px)*var(--s))}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 1rem/1.4 "Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+button,input,a.btn,textarea{font:inherit;color:inherit}
+button,a.btn{min-height:3.2rem;border-radius:1.1rem;border:3px solid transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:.6rem;text-decoration:none;font-weight:700;padding:.6rem 1rem;-webkit-tap-highlight-color:transparent}
+button:active,a.btn:active{transform:scale(.97)}
+:focus-visible{outline:4px solid var(--acc);outline-offset:3px}
+svg{flex:none}
+.wrap{max-width:640px;margin:0 auto;padding:0 1rem}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--band);color:#fff;padding:calc(1.1rem + env(safe-area-inset-top)) 0 1.4rem}
+.top h1{font-size:1.15rem;margin:0 0 .6rem;font-weight:700;opacity:.92}
+.last{background:rgba(255,255,255,.1);border-radius:1.4rem;padding:1rem 1.2rem}
+.last .lbl{font-size:1rem;opacity:.9}
+.big{display:flex;align-items:baseline;gap:.5rem;flex-wrap:wrap}
+.big b{font-size:4.6rem;line-height:1;letter-spacing:-.02em}
+.big span{font-size:1.1rem}
+.pill{display:inline-block;font-style:normal;font-weight:700;border-radius:99px;padding:.15rem .8rem;background:#fff;font-size:1rem}
+.pill.low{color:#b91c1c}.pill.ok{color:#1d4ed8}.pill.high{color:#9a3412}
+.when{font-size:1.05rem;margin-top:.4rem}
+.add{width:100%;min-height:5rem;margin-top:1.1rem;background:var(--acc);color:var(--accink);font-size:1.45rem;border-radius:1.4rem;box-shadow:0 .3rem 0 #c9a100}
+.warn{background:var(--lowbg);color:var(--low);border-radius:1rem;padding:.8rem 1rem;margin-top:1rem;font-weight:700}
+</style>
+<header class="top">
+  <div class="wrap">
+    <h1 id="titulo">Minha glicemia</h1>
+    <div class="last" id="last" aria-live="polite"></div>
+    <button class="add" id="btnAdd" data-q>
+      <svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>
+      Anotar medição
+    </button>
+    <p class="warn" id="warn" hidden>Este celular não está guardando as medições. Depois de anotar, envie para os filhos.</p>
+  </div>
+</header>
+
+<style>
+.share{width:100%;min-height:4.2rem;background:var(--wa);color:#08261a;font-size:1.25rem;margin:1.2rem 0 .4rem;border-radius:1.4rem}
+.hist h2{font-size:1.3rem;margin:1.4rem 0 .2rem}
+.day{font-size:1.05rem;color:var(--soft);font-weight:700;margin:1.1rem 0 .4rem}
+.row{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.2rem .8rem;background:var(--card);border:2px solid var(--line);border-radius:1.1rem;padding:.7rem 1rem;margin-bottom:.55rem;text-align:left;font-weight:400}
+.row .rt{font-weight:700;font-size:1.15rem}
+.row .rm{font-size:1rem;color:var(--soft)}
+.row .rv{font-size:1.9rem;font-weight:700;text-align:right;line-height:1}
+.row .rs{grid-column:3;text-align:right;font-weight:700;font-size:.9rem}
+.low{color:var(--low)}.ok{color:var(--ok)}.high{color:var(--high)}
+.empty{background:var(--card);border-radius:1.2rem;padding:1.2rem;font-size:1.1rem}
+.more{width:100%;background:var(--card);border-color:var(--line);margin-top:.4rem}
+.foot{display:flex;gap:.8rem;margin:1.6rem 0 calc(2.4rem + env(safe-area-inset-bottom))}
+.foot button{flex:1;background:var(--card);border-color:var(--line)}
+</style>
+<main class="wrap hist">
+  <button class="share" id="btnShare">
+    <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M12 3v12M7 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    Enviar para os filhos
+  </button>
+  <h2>Medições anteriores</h2>
+  <div id="hist"></div>
+  <div class="foot">
+    <button id="btnCfg">
+      <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+      Ajustes
+    </button>
+  </div>
+</main>
+
+<style>
+.sheet{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;padding:calc(1rem + env(safe-area-inset-top)) 0 calc(2rem + env(safe-area-inset-bottom))}
+.sheet h2{font-size:1.5rem;margin:.4rem 0 .8rem;outline:none}
+.sheet .wrap{display:flex;flex-direction:column;gap:.8rem}
+.disp{background:var(--card);border:3px solid var(--line);border-radius:1.4rem;text-align:center;padding:.6rem}
+.disp b{display:block;font-size:5rem;line-height:1.1;letter-spacing:.04em}
+.disp span{font-size:1.1rem;color:var(--soft)}
+.keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem}
+.keys button{min-height:4.4rem;font-size:2.2rem;background:var(--card);border-color:var(--line);border-radius:1.2rem}
+.keys .fn{font-size:1.05rem}
+.go{min-height:4.4rem;background:var(--acc);color:var(--accink);font-size:1.4rem;box-shadow:0 .3rem 0 #c9a100}
+.ghost{background:transparent;border-color:var(--line);font-size:1.1rem}
+.hint{font-size:1.05rem;color:var(--soft);margin:0}
+.err{color:var(--low);font-weight:700;font-size:1.1rem;margin:0;min-height:1.4em}
+.vsum{display:flex;align-items:center;justify-content:space-between;gap:.8rem;background:var(--card);border-radius:1.2rem;padding:.6rem 1rem}
+.vsum b{font-size:2.6rem}
+.moms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}
+.moms button{min-height:4.6rem;background:var(--card);border-color:var(--line);font-size:1.15rem;line-height:1.15;flex-direction:column;gap:.1rem}
+.moms button.sug{border-color:var(--ok);background:light-dark(#dbe6ff,#20305a)}
+.moms small{font-size:.8rem;color:var(--ok)}
+.hora{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;font-size:1.1rem}
+.hora input{font-size:1.5rem;min-height:3.2rem;padding:.2rem .6rem;border-radius:.9rem;border:3px solid var(--line);background:var(--card)}
+</style>
+<section class="sheet" id="sEntry" role="dialog" aria-modal="true" aria-labelledby="hEntry" hidden>
+  <div class="wrap" id="step1">
+    <h2 id="hEntry" tabindex="-1">Qual número apareceu no aparelho?</h2>
+    <div class="disp" aria-live="polite"><b id="dispV">—</b><span>mg/dL</span></div>
+    <p class="err" id="err1"></p>
+    <div class="keys" id="keys"></div>
+    <button class="go" id="go1" data-q>Continuar</button>
+    <button class="ghost" data-close>Cancelar</button>
+  </div>
+  <div class="wrap" id="step2" hidden>
+    <button class="ghost" id="back1" style="justify-content:flex-start"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Voltar para o número</button>
+    <div class="vsum"><div><b id="sumV"></b> mg/dL</div></div>
+    <h2 id="hStep2" tabindex="-1">Quando foi a medição?</h2>
+    <p class="hint">Toque em uma opção para salvar.</p>
+    <div class="moms" id="moms"></div>
+    <label class="hora">Horário: <input type="time" id="hora"></label>
+    <button class="ghost" data-close>Cancelar</button>
+  </div>
+</section>
+
+<style>
+.done{text-align:center;align-items:center}
+.ring{width:9rem;height:9rem;border-radius:50%;display:grid;place-items:center;background:var(--ok);color:#fff;margin:1rem auto .4rem}
+.ring.low{background:var(--low)}
+.done h2{font-size:2rem;margin:0}
+.done .dv{font-size:4.4rem;font-weight:700;line-height:1}.done .dv small{font-size:1.3rem;font-weight:400}
+.done .ds{font-size:1.3rem;font-weight:700}
+.done .dw{font-size:1.1rem;color:var(--soft)}
+.alert{background:var(--lowbg);color:var(--low);border-radius:1.2rem;padding:1rem;font-size:1.15rem;font-weight:700;text-align:left;width:100%}
+.alert a{margin-top:.8rem;background:var(--wa);color:#08261a}
+.done .go{width:100%}
+</style>
+<section class="sheet" id="sDone" role="dialog" aria-modal="true" aria-labelledby="hDone" hidden>
+  <div class="wrap done">
+    <div class="ring" id="ring"><svg width="80" height="80" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <h2 id="hDone" tabindex="-1">Anotado!</h2>
+    <div class="dv" id="dV"></div>
+    <div class="ds" id="dS"></div>
+    <div class="dw" id="dW"></div>
+    <div class="alert" id="dAlert" hidden></div>
+    <button class="go" data-close data-q>Pronto</button>
+    <button class="ghost" id="dUndo" data-q style="width:100%">Desfazer e corrigir</button>
+  </div>
+</section>
+
+<style>
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
+.tabs button{background:var(--card);border-color:var(--line);font-size:1.05rem;padding:.4rem}
+.tabs button[aria-pressed=true]{background:var(--band);color:#fff;border-color:var(--band)}
+.prev{background:var(--card);border-radius:1.2rem;padding:1rem;font:inherit;font-size:1rem;white-space:pre-wrap;margin:0;max-height:45vh;overflow:auto;user-select:text}
+.wa{background:var(--wa);color:#08261a;min-height:4.4rem;font-size:1.3rem}
+</style>
+<section class="sheet" id="sShare" role="dialog" aria-modal="true" aria-labelledby="hShare" hidden>
+  <div class="wrap">
+    <h2 id="hShare" tabindex="-1">Enviar para os filhos</h2>
+    <div class="tabs" id="tabs">
+      <button data-d="0" aria-pressed="false">Última</button>
+      <button data-d="7" aria-pressed="true">7 dias</button>
+      <button data-d="30" aria-pressed="false">30 dias</button>
+    </div>
+    <pre class="prev" id="prev"></pre>
+    <a class="btn wa" id="wa" href="https://wa.me/" target="_blank" rel="noopener">Enviar pelo WhatsApp</a>
+    <button class="ghost" id="nshare" hidden>Enviar por outro aplicativo</button>
+    <button class="ghost" id="copy">Copiar texto</button>
+    <p class="hint">Dica: crie um grupo da família no WhatsApp e envie sempre para ele.</p>
+    <button class="ghost" data-close>Voltar</button>
+  </div>
+</section>
+
+<style>
+.dbig{font-size:4.4rem;font-weight:700;line-height:1}
+.danger{background:var(--low);color:#fff;min-height:4rem;font-size:1.2rem}
+.ask{background:var(--lowbg);border-radius:1.2rem;padding:1rem;display:flex;flex-direction:column;gap:.6rem}
+.ask p{margin:0;font-size:1.3rem;font-weight:700;color:var(--low)}
+</style>
+<section class="sheet" id="sItem" role="dialog" aria-modal="true" aria-labelledby="hItem" hidden>
+  <div class="wrap">
+    <h2 id="hItem" tabindex="-1">Medição</h2>
+    <div class="disp"><div class="dbig" id="iV"></div><span>mg/dL</span></div>
+    <div class="ds" id="iS" style="font-size:1.3rem;font-weight:700;text-align:center"></div>
+    <div id="iW" style="font-size:1.15rem;text-align:center"></div>
+    <button class="ghost" id="iDel">Apagar esta medição</button>
+    <div class="ask" id="iAsk" hidden>
+      <p>Apagar mesmo?</p>
+      <button class="danger" id="iYes" data-q>Sim, apagar</button>
+      <button class="ghost" id="iNo">Não</button>
+    </div>
+    <button class="go" data-close>Fechar</button>
+  </div>
+</section>
+
+<style>
+.grp{background:var(--card);border-radius:1.2rem;padding:1rem;display:flex;flex-direction:column;gap:.6rem}
+.grp h3{margin:0;font-size:1.15rem}
+.grp label{display:flex;flex-direction:column;gap:.3rem;font-size:1rem}
+.grp input,.grp textarea{font-size:1.2rem;min-height:3rem;padding:.4rem .7rem;border-radius:.9rem;border:3px solid var(--line);background:var(--bg)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
+.three button,.tg{background:var(--bg);border-color:var(--line)}
+.three button[aria-pressed=true]{background:var(--band);color:#fff;border-color:var(--band)}
+.tg{justify-content:space-between}
+.tg i{font-style:normal;border-radius:99px;padding:.1rem .7rem;background:var(--line)}
+.tg[aria-pressed=true] i{background:var(--ok);color:#fff}
+</style>
+<section class="sheet" id="sCfg" role="dialog" aria-modal="true" aria-labelledby="hCfg" hidden>
+  <div class="wrap">
+    <h2 id="hCfg" tabindex="-1">Ajustes</h2>
+    <div class="grp">
+      <h3>Tamanho das letras</h3>
+      <div class="three" id="sizes">
+        <button data-s="1" style="font-size:1rem">A</button>
+        <button data-s="1.15" style="font-size:1.2rem">A+</button>
+        <button data-s="1.3" style="font-size:1.4rem">A++</button>
+      </div>
+    </div>
+    <div class="grp">
+      <h3>Avisos</h3>
+      <button class="tg" data-t="som" aria-pressed="true">Som <i></i></button>
+      <button class="tg" data-t="vib" aria-pressed="true">Vibração <i></i></button>
+      <button class="ghost" id="test">Testar</button>
+    </div>
+    <div class="grp">
+      <h3>Nome no envio</h3>
+      <label>Aparece no topo da mensagem<input id="nome" maxlength="30" placeholder="Ex.: Mãe"></label>
+    </div>
+    <div class="grp">
+      <h3>Faixa combinada com o médico</h3>
+      <div class="two">
+        <label>Mínimo<input id="min" type="number" inputmode="numeric" min="40" max="200"></label>
+        <label>Máximo<input id="max" type="number" inputmode="numeric" min="80" max="400"></label>
+      </div>
+      <p class="hint">Padrão: 70 a 180 mg/dL. Use os números que o médico indicou.</p>
+    </div>
+    <div class="grp">
+      <h3>Cópia de segurança</h3>
+      <p class="hint">As medições ficam guardadas só neste celular. Copie e guarde no WhatsApp ou e-mail de vez em quando.</p>
+      <button class="ghost" id="bkCopy">Copiar cópia de segurança</button>
+      <label>Para restaurar, cole a cópia aqui<textarea id="bkIn" rows="3"></textarea></label>
+      <button class="ghost" id="bkRest">Restaurar</button>
+    </div>
+    <button class="go" data-close>Fechar</button>
+  </div>
+</section>
+
+<style>
+.toast{position:fixed;left:50%;bottom:calc(1rem + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:40;width:min(92vw,600px);background:var(--ink);color:var(--bg);border-radius:1.2rem;padding:.8rem 1rem;display:flex;align-items:center;justify-content:space-between;gap:.8rem;font-size:1.1rem;font-weight:700;box-shadow:0 .5rem 2rem rgba(0,0,0,.3)}
+.toast button{background:var(--acc);color:var(--accink);min-height:3rem}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+<div class="toast" id="toast" role="status" hidden><span id="tMsg"></span><button id="tBtn" hidden>Desfazer</button></div>
+<div class="sr" id="live" aria-live="assertive"></div>
+
+<script>
+{
+const K='glicemia.v1',KC='glicemia.cfg.v1';
+const MOM=['Em jejum','Antes do almoço','Depois do almoço','Antes do jantar','Depois do jantar','Antes de dormir','Outro horário'];
+const $=id=>document.getElementById(id);
+let okStore=true;
+const load=(k,d)=>{try{const s=localStorage.getItem(k);return s?JSON.parse(s):d}catch(e){okStore=false;return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){okStore=false;$('warn').hidden=false;return false}};
+let list=load(K,[]);if(!Array.isArray(list))list=[];
+list=list.filter(e=>e&&Number.isFinite(+e.v)&&Number.isFinite(+e.t));
+let cfg=Object.assign({nome:'',min:70,max:180,som:true,voz:true,vib:true,s:1},load(KC,{})||{});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const p2=n=>String(n).padStart(2,'0');
+const hm=t=>{const d=new Date(t);return p2(d.getHours())+':'+p2(d.getMinutes())};
+const dk=t=>{const d=new Date(t);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
+const ddmm=t=>{const d=new Date(t);return p2(d.getDate())+'/'+p2(d.getMonth()+1)};
+function dayLabel(t){const n=new Date();if(dk(t)===dk(n))return 'Hoje';const y=new Date(n);y.setDate(n.getDate()-1);if(dk(t)===dk(y))return 'Ontem';const w=new Date(t).toLocaleDateString('pt-BR',{weekday:'long'});return w.charAt(0).toUpperCase()+w.slice(1)+', '+ddmm(t)}
+const st=v=>v<cfg.min?'low':v>cfg.max?'high':'ok';
+const STL={low:'Baixa',ok:'Na faixa',high:'Alta'};
+const momName=m=>MOM[m]||MOM[6];
+
+/* som, vibração e voz */
+let ac=null;
+const SND={tap:[[740,.06,.07]],ok:[[523,.14],[659,.14],[784,.3]],low:[[440,.28,.22],[330,.4,.22]],warn:[[330,.22,.15]],del:[[520,.1],[390,.2]]};
+const VIB={tap:12,ok:[40,60,90],low:[300,120,300,120,300],warn:[150],del:[60,40,60]};
+function tone(seq){if(!cfg.som)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();let t=ac.currentTime+.01;for(const [f,d,g] of seq){const o=ac.createOscillator(),v=ac.createGain();o.type='sine';o.frequency.value=f;v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(g||.18,t+.015);v.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(v);v.connect(ac.destination);o.start(t);o.stop(t+d+.03);t+=d*.85}}catch(e){}}
+function buzz(p){if(!cfg.vib)return;try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}}
+function fb(k){tone(SND[k]);buzz(VIB[k])}
+function say(txt){$('live').textContent=txt}
+document.addEventListener('click',e=>{const b=e.target.closest('button,a.btn');if(b&&!b.hasAttribute('data-q'))fb('tap')},true);
+
+/* telas */
+let open=null,ret=null;
+function show(id,focusId){if(open)$(open).hidden=true;else ret=document.activeElement;open=id;$(id).hidden=false;$(id).scrollTop=0;document.body.style.overflow='hidden';const h=$(focusId||$(id).querySelector('h2').id);if(h)h.focus({preventScroll:true});top0(id)}
+function top0(id){try{window.scrollTo(0,0);$(id).scrollTop=0;$(id).firstElementChild.scrollIntoView({block:'start'})}catch(e){}}
+function close(){if(!open)return;$(open).hidden=true;open=null;document.body.style.overflow='';(ret&&ret.isConnected?ret:$('btnAdd')).focus({preventScroll:true})}
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',close));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+
+/* tela inicial */
+let shown=40;
+function render(){
+  list.sort((a,b)=>b.t-a.t);
+  document.documentElement.style.setProperty('--s',cfg.s);
+  $('titulo').textContent=cfg.nome?'Glicemia · '+cfg.nome:'Minha glicemia';
+  const L=$('last');
+  if(!list.length){L.innerHTML='<div class="lbl">Ainda não há medições.</div><div class="when">Toque no botão amarelo para anotar a primeira.</div>'}
+  else{const e=list[0],s=st(e.v);L.innerHTML='<div class="lbl">Última medição</div><div class="big"><b>'+e.v+'</b><span>mg/dL</span><em class="pill '+s+'">'+STL[s]+'</em></div><div class="when">'+dayLabel(e.t)+' às '+hm(e.t)+' · '+esc(momName(e.m))+'</div>'}
+  const H=$('hist');
+  if(!list.length){H.innerHTML='<p class="empty">As medições anotadas vão aparecer aqui, separadas por dia.</p>';return}
+  let html='',cur='';
+  list.slice(0,shown).forEach(e=>{const k=dk(e.t);if(k!==cur){cur=k;html+='<h3 class="day">'+dayLabel(e.t)+'</h3>'}const s=st(e.v);
+    html+='<button class="row" data-id="'+esc(e.id)+'" aria-label="'+hm(e.t)+', '+esc(momName(e.m))+', '+e.v+', '+STL[s]+'"><span class="rt">'+hm(e.t)+'</span><span class="rm">'+esc(momName(e.m))+'</span><span class="rv '+s+'">'+e.v+'</span><span class="rs '+s+'">'+STL[s]+'</span></button>'});
+  if(list.length>shown)html+='<button class="more" id="more">Mostrar mais antigas</button>';
+  H.innerHTML=html;
+}
+$('hist').addEventListener('click',e=>{if(e.target.closest('#more')){shown+=40;render();return}const r=e.target.closest('.row');if(r)openItem(r.dataset.id)});
+
+/* nova medição */
+let draft='',when=null;
+const KEYS=['1','2','3','4','5','6','7','8','9','clr','0','del'];
+$('keys').innerHTML=KEYS.map(k=>k==='del'?'<button class="fn" data-k="del" aria-label="Apagar último número">Apagar</button>':k==='clr'?'<button class="fn" data-k="clr" aria-label="Limpar tudo">Limpar</button>':'<button data-k="'+k+'">'+k+'</button>').join('');
+const upd=()=>{$('dispV').textContent=draft||'—';$('err1').textContent=''};
+$('keys').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;
+  if(k==='del')draft=draft.slice(0,-1);else if(k==='clr')draft='';else if(draft.length<3)draft=(draft+k).replace(/^0+/,'');else{fb('warn')}
+  upd()});
+document.addEventListener('keydown',e=>{if(open!=='sEntry'||$('step1').hidden)return;if(/^[0-9]$/.test(e.key)&&draft.length<3){draft=(draft+e.key).replace(/^0+/,'');upd()}else if(e.key==='Backspace'){draft=draft.slice(0,-1);upd()}else if(e.key==='Enter'){$('go1').click()}});
+function sug(){const h=new Date().getHours();return h<10?0:h<12?1:h<15?2:h<19?3:h<21?4:5}
+$('btnAdd').addEventListener('click',()=>{fb('tap');draft='';when=null;upd();$('step1').hidden=false;$('step2').hidden=true;show('sEntry','hEntry')});
+$('go1').addEventListener('click',()=>{
+  if(!draft){fb('warn');$('err1').textContent='Digite o número que apareceu no aparelho.';say('Digite o número que apareceu no aparelho.');return}
+  const v=+draft;
+  if(v<20||v>600){fb('warn');$('err1').textContent='Confira o número. Ele deve ficar entre 20 e 600.';say('Confira o número.');return}
+  fb('tap');$('sumV').textContent=v;const sg=sug();
+  $('moms').innerHTML=MOM.map((m,i)=>'<button data-m="'+i+'" data-q'+(i===sg?' class="sug"':'')+'>'+m+(i===sg?'<small>sugerido agora</small>':'')+'</button>').join('');
+  const n=new Date();$('hora').value=p2(n.getHours())+':'+p2(n.getMinutes());when=null;
+  $('step1').hidden=true;$('step2').hidden=false;$('hStep2').focus({preventScroll:true});top0('sEntry');
+  say(v+'. Agora escolha quando foi.')});
+$('back1').addEventListener('click',()=>{$('step2').hidden=true;$('step1').hidden=false;$('hEntry').focus({preventScroll:true});top0('sEntry')});
+$('hora').addEventListener('change',()=>{const m=/^(\d{1,2}):(\d{2})/.exec($('hora').value);if(!m)return;const d=new Date();d.setHours(+m[1],+m[2],0,0);if(d.getTime()>Date.now()+5*60000)d.setDate(d.getDate()-1);when=d.getTime()});
+$('moms').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  const v=+draft,m=+b.dataset.m,t=when||Date.now();
+  const entry={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),v,m,t};
+  list.unshift(entry);save(K,list);render();done(entry)});
+
+function waLink(txt){return 'https://wa.me/?text='+encodeURIComponent(txt)}
+let lastE=null;
+function done(e){
+  lastE=e;const s=st(e.v);
+  $('ring').className='ring'+(s==='low'?' low':'');
+  $('dV').innerHTML=(+e.v)+'<small> mg/dL</small>';
+  $('dS').textContent=STL[s];$('dS').className='ds '+s;
+  $('dW').textContent=dayLabel(e.t)+' às '+hm(e.t)+' · '+momName(e.m);
+  const A=$('dAlert');
+  if(s==='low'){
+    const who=cfg.nome||'Mãe';
+    const msg=who+': glicemia baixa agora, '+e.v+' mg/dL ('+hm(e.t)+', '+momName(e.m).toLowerCase()+').';
+    A.innerHTML='Glicemia abaixo de '+cfg.min+'. Siga a orientação do seu médico para glicemia baixa.<a class="btn" href="'+esc(waLink(msg))+'" target="_blank" rel="noopener">Avisar os filhos agora</a>';
+    A.hidden=false;show('sDone');fb('low');say('Anotado. Glicemia baixa: '+e.v+'. Siga a orientação do médico.');
+  }else{
+    A.hidden=true;show('sDone');fb('ok');say('Anotado. '+e.v+'. '+STL[s]+'.');
+  }
+  if(!okStore){A.hidden=false;A.insertAdjacentHTML('beforeend','<p>Atenção: este celular não guardou a medição. Envie para os filhos.</p>')}
+}
+
+$('dUndo').addEventListener('click',()=>{if(!lastE)return;
+  list=list.filter(x=>x!==lastE);save(K,list);render();
+  draft=String(lastE.v);when=null;lastE=null;upd();
+  $('step1').hidden=false;$('step2').hidden=true;show('sEntry','hEntry');
+  fb('del');say('Medição desfeita. Corrija o número, ou toque em Cancelar.')});
+
+/* detalhe e apagar */
+let cur=null,undo=null,tTimer=0;
+function openItem(id){cur=list.find(e=>e.id===id);if(!cur)return;const s=st(cur.v);
+  $('iV').textContent=cur.v;$('iS').textContent=STL[s];$('iS').className='ds '+s;
+  $('iW').textContent=dayLabel(cur.t)+' às '+hm(cur.t)+' · '+momName(cur.m);
+  $('iAsk').hidden=true;$('iDel').hidden=false;show('sItem')}
+$('iDel').addEventListener('click',()=>{$('iDel').hidden=true;$('iAsk').hidden=false;$('iYes').focus();fb('warn');say('Apagar mesmo?')});
+$('iNo').addEventListener('click',()=>{$('iAsk').hidden=true;$('iDel').hidden=false});
+$('iYes').addEventListener('click',()=>{if(!cur)return;undo=cur;list=list.filter(e=>e!==cur);save(K,list);cur=null;close();render();fb('del');say('Medição apagada.');toast('Medição apagada.',true)});
+function toast(msg,canUndo){$('tMsg').textContent=msg;$('tBtn').hidden=!canUndo;$('toast').hidden=false;clearTimeout(tTimer);tTimer=setTimeout(()=>{$('toast').hidden=true;undo=null},canUndo?10000:3500)}
+$('tBtn').addEventListener('click',()=>{if(undo){list.push(undo);save(K,list);undo=null;render();fb('ok');say('Medição recuperada.')}$('toast').hidden=true});
+
+/* enviar */
+let days=7;
+function report(d){
+  const head='Glicemia'+(cfg.nome?' · '+cfg.nome:'');
+  if(!list.length)return head+'\nAinda não há medições anotadas.';
+  if(d===0){const e=list[0];return head+'\nÚltima medição: '+e.v+' mg/dL\n'+dayLabel(e.t)+', '+hm(e.t)+' · '+momName(e.m)+' · '+STL[st(e.v)]}
+  const start=new Date();start.setHours(0,0,0,0);start.setDate(start.getDate()-(d-1));
+  const items=list.filter(e=>e.t>=start.getTime()).sort((a,b)=>a.t-b.t);
+  let out=head+'\nÚltimos '+d+' dias ('+ddmm(start)+' a '+ddmm(Date.now())+')\n';
+  if(!items.length)return out+'\nNenhuma medição nesse período.';
+  let c='';
+  items.forEach(e=>{const k=dk(e.t);if(k!==c){c=k;out+='\n'+dayLabel(e.t)+'\n'}const s=st(e.v);out+=hm(e.t)+' · '+momName(e.m)+' · '+e.v+(s!=='ok'?' ('+STL[s].toLowerCase()+')':'')+'\n'});
+  const avg=Math.round(items.reduce((a,e)=>a+e.v,0)/items.length);
+  const lo=items.filter(e=>st(e.v)==='low').length,hi=items.filter(e=>st(e.v)==='high').length;
+  out+='\nMédia: '+avg+' mg/dL em '+items.length+(items.length>1?' medições':' medição')+'\nFaixa combinada: '+cfg.min+' a '+cfg.max+' mg/dL\nAbaixo da faixa: '+lo+' · Acima da faixa: '+hi;
+  return out}
+function paintShare(){const t=report(days);$('prev').textContent=t;$('wa').href=waLink(t);document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.d===days)))}
+$('btnShare').addEventListener('click',()=>{paintShare();show('sShare')});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;days=+b.dataset.d;paintShare()});
+$('wa').addEventListener('click',()=>{say('Abrindo o WhatsApp. Escolha para quem enviar.')});
+async function copyText(t,okMsg){try{await navigator.clipboard.writeText(t);fb('ok');say(okMsg);toast(okMsg)}catch(e){fb('warn');toast('Não deu para copiar. Segure o dedo sobre o texto para copiar.')}}
+$('copy').addEventListener('click',()=>copyText(report(days),'Texto copiado.'));
+
+/* ajustes */
+function paintCfg(){
+  document.querySelectorAll('#sizes button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.s===+cfg.s)));
+  document.querySelectorAll('.tg').forEach(b=>{const on=!!cfg[b.dataset.t];b.setAttribute('aria-pressed',String(on));b.querySelector('i').textContent=on?'Ligado':'Desligado'});
+  $('nome').value=cfg.nome;$('min').value=cfg.min;$('max').value=cfg.max}
+$('btnCfg').addEventListener('click',()=>{paintCfg();show('sCfg')});
+$('sizes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cfg.s=+b.dataset.s;save(KC,cfg);render();paintCfg()});
+document.querySelectorAll('.tg').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.t;cfg[k]=!cfg[k];save(KC,cfg);paintCfg();if(cfg[k])fb('ok')}));
+$('test').addEventListener('click',()=>{fb('ok');say('Teste de som.')});
+$('nome').addEventListener('input',()=>{cfg.nome=$('nome').value.trim().slice(0,30);save(KC,cfg);render()});
+function range(){const a=parseInt($('min').value,10),b=parseInt($('max').value,10);if(Number.isFinite(a)&&Number.isFinite(b)&&a>=40&&b<=400&&a<b){cfg.min=a;cfg.max=b;save(KC,cfg);render();toast('Faixa salva: '+a+' a '+b+'.')}else{fb('warn');toast('Confira a faixa: o mínimo precisa ser menor que o máximo.');paintCfg()}}
+$('min').addEventListener('change',range);$('max').addEventListener('change',range);
+$('bkCopy').addEventListener('click',()=>copyText('GLICEMIA-BACKUP '+JSON.stringify(list.map(e=>[e.v,e.m,e.t])),'Cópia de segurança copiada.'));
+$('bkRest').addEventListener('click',()=>{
+  try{const raw=$('bkIn').value.trim().replace(/^GLICEMIA-BACKUP\s*/,'');const arr=JSON.parse(raw);if(!Array.isArray(arr))throw 0;
+    const have=new Set(list.map(e=>e.t+'|'+e.v));let n=0;
+    arr.forEach(r=>{const [v,m,t]=r;if(Number.isFinite(v)&&Number.isFinite(t)&&!have.has(t+'|'+v)){list.push({id:t.toString(36)+Math.random().toString(36).slice(2,6),v,m:Number.isFinite(m)?m:6,t});have.add(t+'|'+v);n++}});
+    save(K,list);render();$('bkIn').value='';fb('ok');toast(n+(n===1?' medição recuperada.':' medições recuperadas.'))}
+  catch(e){fb('warn');toast('A cópia colada não foi reconhecida.')}});
+
+if(navigator.share){$('nshare').hidden=false;$('nshare').addEventListener('click',async()=>{try{await navigator.share({text:report(days)})}catch(e){}})}
+if('serviceWorker' in navigator)window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+if(!okStore)$('warn').hidden=false;
+render();
+}
+</script>
+</body>
+</html>
