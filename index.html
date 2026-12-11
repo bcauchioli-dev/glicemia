@@ -87,6 +87,13 @@ svg{flex:none}
 .moms button.sug{border-color:var(--ok);background:light-dark(#dbe6ff,#20305a)}
 .moms small{font-size:.8rem;color:var(--ok);font-weight:400}
 .hora{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;font-size:1.05rem}
+.quando{background:var(--card);border-radius:var(--r);padding:.9rem 1rem;display:flex;flex-direction:column;gap:.6rem}
+.qlbl{font-weight:600;font-size:1.05rem}
+.dias{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr));gap:.5rem}
+.dias button{background:var(--bg);border-color:var(--line);flex-direction:column;gap:.1rem;font-size:1.1rem}
+.dias button[aria-pressed=true]{background:var(--band);color:#fff;border-color:var(--band)}
+.dias small{font-size:.85rem;font-weight:400}
+.sheet h2.h3{font-size:1.25rem;margin-top:.4rem}
 .hora input{font-size:1.3rem;min-height:3rem;padding:.2rem .6rem;border-radius:.9rem;border:2px solid var(--line);background:var(--card)}
 
 /* confirmação */
@@ -180,9 +187,18 @@ svg{flex:none}
     <button class="ghost back" id="back1"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Voltar para o número</button>
     <div class="vsum"><div><b id="sumV"></b> mg/dL</div></div>
     <h2 id="hStep2" tabindex="-1">Quando foi a medição?</h2>
-    <p class="hint">Toque em uma opção para salvar.</p>
+    <div class="quando">
+      <p class="qlbl">Dia</p>
+      <div class="dias" id="dias">
+        <button data-dia="0" aria-pressed="true">Hoje<small id="dHoje"></small></button>
+        <button data-dia="1" aria-pressed="false">Ontem<small id="dOntem"></small></button>
+      </div>
+      <label class="hora">Outro dia: <input type="date" id="dia"></label>
+      <label class="hora">Horário: <input type="time" id="hora"></label>
+    </div>
+    <h2 class="h3">Qual momento?</h2>
+    <p class="hint">Toque no momento para salvar.</p>
     <div class="moms" id="moms"></div>
-    <label class="hora">Horário: <input type="time" id="hora"></label>
     <button class="ghost" data-close>Cancelar</button>
   </div>
 </section>
@@ -287,7 +303,8 @@ svg{flex:none}
 {
 const K='glicemia.v1',KC='glicemia.cfg.v1',KD='glicemia.del.v1';
 const SYNC_URL='https://script.google.com/macros/s/AKfycbxu6czST8qaMblSUjpaLWqLFmLSGXn3BnoAKvvVlex2AZxz1pNmv2GpLqSmeGYVsfLJ/exec';
-const MOM=['Em jejum','Antes do almoço','Depois do almoço','Antes do jantar','Depois do jantar','Antes de dormir','Outro horário'];
+const MOM=['Em jejum','Antes do almoço','2h depois do almoço','Antes do jantar','2h depois do jantar','Antes de dormir','Outro horário'];
+const MOSTRA=[0,2,4,6];
 const $=id=>document.getElementById(id);
 let okStore=true;
 const load=(k,d)=>{try{const s=localStorage.getItem(k);return s?JSON.parse(s):d}catch(e){okStore=false;return d}};
@@ -301,7 +318,7 @@ const p2=n=>String(n).padStart(2,'0');
 const hm=t=>{const d=new Date(t);return p2(d.getHours())+':'+p2(d.getMinutes())};
 const dk=t=>{const d=new Date(t);return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
 const ddmm=t=>{const d=new Date(t);return p2(d.getDate())+'/'+p2(d.getMonth()+1)};
-function dayLabel(t){const n=new Date();if(dk(t)===dk(n))return 'Hoje';const y=new Date(n);y.setDate(n.getDate()-1);if(dk(t)===dk(y))return 'Ontem';const w=new Date(t).toLocaleDateString('pt-BR',{weekday:'long'});return w.charAt(0).toUpperCase()+w.slice(1)+', '+ddmm(t)}
+function dayLabel(t){const n=new Date();if(dk(t)===dk(n))return 'Hoje, '+ddmm(t);const y=new Date(n);y.setDate(n.getDate()-1);if(dk(t)===dk(y))return 'Ontem, '+ddmm(t);const w=new Date(t).toLocaleDateString('pt-BR',{weekday:'long'});return w.charAt(0).toUpperCase()+w.slice(1)+', '+ddmm(t)}
 const st=v=>v<cfg.min?'low':v>cfg.max?'high':'ok';
 const STL={low:'Baixa',ok:'Na faixa',high:'Alta'};
 const momName=m=>MOM[m]||MOM[6];
@@ -344,7 +361,9 @@ function render(){
 $('hist').addEventListener('click',e=>{if(e.target.closest('#more')){shown+=40;render();return}const r=e.target.closest('.row');if(r)openItem(r.dataset.id)});
 
 /* nova medição */
-let draft='',when=null;
+let draft='',dSel=null,tEd=false;
+const iso=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+function setDia(d){dSel=new Date(d.getFullYear(),d.getMonth(),d.getDate());$('dia').value=iso(dSel);const hoje=new Date();hoje.setHours(0,0,0,0);const diff=Math.round((hoje-dSel)/864e5);document.querySelectorAll('#dias button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.dia===diff)))}
 const KEYS=['1','2','3','4','5','6','7','8','9','clr','0','del'];
 $('keys').innerHTML=KEYS.map(k=>k==='del'?'<button class="fn" data-k="del" aria-label="Apagar último número">Apagar</button>':k==='clr'?'<button class="fn" data-k="clr" aria-label="Limpar tudo">Limpar</button>':'<button data-k="'+k+'">'+k+'</button>').join('');
 const upd=()=>{$('dispV').textContent=draft||'—';$('err1').textContent=''};
@@ -352,21 +371,25 @@ $('keys').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   if(k==='del')draft=draft.slice(0,-1);else if(k==='clr')draft='';else if(draft.length<3)draft=(draft+k).replace(/^0+/,'');else{fb('warn')}
   upd()});
 document.addEventListener('keydown',e=>{if(open!=='sEntry'||$('step1').hidden)return;if(/^[0-9]$/.test(e.key)&&draft.length<3){draft=(draft+e.key).replace(/^0+/,'');upd()}else if(e.key==='Backspace'){draft=draft.slice(0,-1);upd()}else if(e.key==='Enter'){$('go1').click()}});
-function sug(){const h=new Date().getHours();return h<10?0:h<12?1:h<15?2:h<19?3:h<21?4:5}
-$('btnAdd').addEventListener('click',()=>{fb('tap');draft='';when=null;upd();$('step1').hidden=false;$('step2').hidden=true;show('sEntry','hEntry')});
+function sug(){const h=new Date().getHours();return h<11?0:h<17?2:4}
+$('btnAdd').addEventListener('click',()=>{fb('tap');draft='';upd();$('step1').hidden=false;$('step2').hidden=true;show('sEntry','hEntry')});
 $('go1').addEventListener('click',()=>{
   if(!draft){fb('warn');$('err1').textContent='Digite o número que apareceu no aparelho.';say('Digite o número que apareceu no aparelho.');return}
   const v=+draft;
   if(v<20||v>600){fb('warn');$('err1').textContent='Confira o número. Ele deve ficar entre 20 e 600.';say('Confira o número.');return}
   fb('tap');$('sumV').textContent=v;const sg=sug();
-  $('moms').innerHTML=MOM.map((m,i)=>'<button data-m="'+i+'" data-q'+(i===sg?' class="sug"':'')+'>'+m+(i===sg?'<small>sugerido agora</small>':'')+'</button>').join('');
-  const n=new Date();$('hora').value=p2(n.getHours())+':'+p2(n.getMinutes());when=null;
+  $('moms').innerHTML=MOSTRA.map(i=>'<button data-m="'+i+'" data-q'+(i===sg?' class="sug"':'')+'>'+MOM[i]+(i===sg?'<small>sugerido agora</small>':'')+'</button>').join('');
+  const n=new Date();$('hora').value=p2(n.getHours())+':'+p2(n.getMinutes());tEd=false;
+  const ont=new Date(n);ont.setDate(n.getDate()-1);$('dHoje').textContent=ddmm(n);$('dOntem').textContent=ddmm(ont);$('dia').max=iso(n);setDia(n);
   $('step1').hidden=true;$('step2').hidden=false;$('hStep2').focus({preventScroll:true});top0('sEntry');
   say(v+'. Agora escolha quando foi.')});
 $('back1').addEventListener('click',()=>{$('step2').hidden=true;$('step1').hidden=false;$('hEntry').focus({preventScroll:true});top0('sEntry')});
-$('hora').addEventListener('change',()=>{const m=/^(\d{1,2}):(\d{2})/.exec($('hora').value);if(!m)return;const d=new Date();d.setHours(+m[1],+m[2],0,0);if(d.getTime()>Date.now()+5*60000)d.setDate(d.getDate()-1);when=d.getTime()});
+$('hora').addEventListener('change',()=>{tEd=true});
+$('dias').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=new Date();d.setDate(d.getDate()-(+b.dataset.dia));setDia(d);tEd=true});
+$('dia').addEventListener('change',()=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec($('dia').value);if(!m)return;let d=new Date(+m[1],+m[2]-1,+m[3]);if(d>new Date())d=new Date();setDia(d);tEd=true});
+function quando(){if(!tEd)return Date.now();const m=/^(\d{1,2}):(\d{2})/.exec($('hora').value)||[0,12,0];const d=new Date(dSel);d.setHours(+m[1],+m[2],0,0);return d.getTime()}
 $('moms').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  const v=+draft,m=+b.dataset.m,t=when||Date.now();
+  const v=+draft,m=+b.dataset.m,t=quando();
   const entry={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),v,m,t};
   list.unshift(entry);save(K,list);render();done(entry);soon()});
 
@@ -392,7 +415,7 @@ function done(e){
 
 $('dUndo').addEventListener('click',()=>{if(!lastE)return;
   list=list.filter(x=>x!==lastE);queueDel(lastE);save(K,list);render();soon();
-  draft=String(lastE.v);when=null;lastE=null;upd();
+  draft=String(lastE.v);lastE=null;upd();
   $('step1').hidden=false;$('step2').hidden=true;show('sEntry','hEntry');
   fb('del');say('Medição desfeita. Corrija o número, ou toque em Cancelar.')});
 
