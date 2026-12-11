@@ -122,6 +122,19 @@ svg{flex:none}
 .ic{text-align:center}
 .ic.ds{font-size:1.2rem}
 .ic.dw{font-size:1.05rem}
+.sit{display:grid;gap:.2rem;text-align:center;border-radius:var(--r);padding:.7rem 1rem;background:var(--card)}
+.sit b{font-size:1.3rem}.sit span{font-size:.95rem;color:var(--soft)}
+.sit.low{background:var(--low);color:#fff}.sit.high{background:var(--high);color:#fff}
+.sit.low span,.sit.high span{color:inherit;opacity:.92}.sit.ok b{color:var(--ok)}
+.iw{display:grid;gap:.15rem;text-align:center;font-size:1.15rem}.iw b{font-size:1.3rem}
+.sep{height:1.2rem}
+.del{width:100%;background:transparent;border-color:var(--low);color:var(--low);font-size:1rem;min-height:3rem}
+.inst{background:light-dark(#fff6d6,#2b2610);border:2px solid var(--acc);border-radius:1.25rem;padding:1rem;margin-top:1.1rem;display:flex;flex-direction:column;gap:.6rem}
+.inst .it{font-size:1.2rem;font-weight:700}
+.passos{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:.7rem;counter-reset:p}
+.passos li{counter-increment:p;background:var(--card);border-radius:var(--r);padding:1rem;display:grid;grid-template-columns:auto minmax(0,1fr);gap:.8rem;align-items:center;font-size:1.15rem}
+.passos li::before{content:counter(p);width:2.4rem;height:2.4rem;border-radius:50%;background:var(--band);color:#fff;display:grid;place-items:center;font-weight:700}
+.passos .ico{display:inline-flex;vertical-align:middle;background:var(--bg);border:2px solid var(--line);border-radius:.6rem;padding:.15rem;margin:0 .2rem}
 .ask{background:var(--lowbg);border-radius:var(--r);padding:1rem;display:flex;flex-direction:column;gap:.6rem}
 .ask p{font-size:1.25rem;font-weight:600;color:var(--low)}
 .danger{width:100%;background:var(--low);color:#fff;min-height:4rem;font-size:1.15rem}
@@ -160,6 +173,12 @@ svg{flex:none}
 </header>
 
 <main class="wrap hist">
+  <div class="inst" id="inst" role="region" aria-label="Instalar o app" hidden>
+    <p class="it">Coloque o app na tela do celular</p>
+    <p class="hint">Assim ele abre com um toque, como os outros aplicativos.</p>
+    <button class="go" id="instGo">Instalar agora</button>
+    <button class="ghost" id="instNo">Agora não</button>
+  </div>
   <button class="share" id="btnShare">
     <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M12 3v12M7 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
     Enviar para os filhos
@@ -212,7 +231,7 @@ svg{flex:none}
     <div class="dw" id="dW"></div>
     <div class="alert" id="dAlert" hidden></div>
     <button class="go" data-close data-q>Pronto</button>
-    <button class="ghost" id="dUndo" data-q>Desfazer e corrigir</button>
+    <button class="ghost" id="dUndo">Corrigir</button>
   </div>
 </section>
 
@@ -233,19 +252,29 @@ svg{flex:none}
   </div>
 </section>
 
+<section class="sheet" id="sInst" role="dialog" aria-modal="true" aria-labelledby="hInst" hidden>
+  <div class="wrap">
+    <h2 id="hInst" tabindex="-1">Como colocar na tela do celular</h2>
+    <ol class="passos" id="passos"></ol>
+    <p class="hint">Depois, abra sempre pelo ícone amarelo e azul <b>Glicemia</b>.</p>
+    <button class="go" data-close>Entendi</button>
+  </div>
+</section>
 <section class="sheet" id="sItem" role="dialog" aria-modal="true" aria-labelledby="hItem" hidden>
   <div class="wrap">
     <h2 id="hItem" tabindex="-1">Medição</h2>
     <div class="disp"><div class="dbig" id="iV"></div><span>mg/dL</span></div>
-    <div class="ds ic" id="iS"></div>
-    <div class="dw ic" id="iW"></div>
-    <button class="ghost" id="iDel">Apagar esta medição</button>
+    <div class="sit" id="iS"><b id="iSt"></b><span id="iFx"></span></div>
+    <div class="iw"><b id="iH"></b><span id="iM"></span></div>
+    <button class="go" id="iFix">Corrigir</button>
+    <button class="ghost" data-close>Fechar</button>
+    <div class="sep" aria-hidden="true"></div>
+    <button class="del" id="iDel"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Apagar esta medição</button>
     <div class="ask" id="iAsk" hidden>
       <p>Apagar mesmo?</p>
       <button class="danger" id="iYes" data-q>Sim, apagar</button>
-      <button class="ghost" id="iNo">Não</button>
+      <button class="ghost" id="iNo">Não, manter</button>
     </div>
-    <button class="go" data-close>Fechar</button>
   </div>
 </section>
 
@@ -361,7 +390,7 @@ function render(){
 $('hist').addEventListener('click',e=>{if(e.target.closest('#more')){shown+=40;render();return}const r=e.target.closest('.row');if(r)openItem(r.dataset.id)});
 
 /* nova medição */
-let draft='',dSel=null,tEd=false;
+let draft='',dSel=null,tEd=false,editing=null;
 const iso=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
 function setDia(d){dSel=new Date(d.getFullYear(),d.getMonth(),d.getDate());$('dia').value=iso(dSel);const hoje=new Date();hoje.setHours(0,0,0,0);const diff=Math.round((hoje-dSel)/864e5);document.querySelectorAll('#dias button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.dia===diff)))}
 const KEYS=['1','2','3','4','5','6','7','8','9','clr','0','del'];
@@ -372,15 +401,16 @@ $('keys').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   upd()});
 document.addEventListener('keydown',e=>{if(open!=='sEntry'||$('step1').hidden)return;if(/^[0-9]$/.test(e.key)&&draft.length<3){draft=(draft+e.key).replace(/^0+/,'');upd()}else if(e.key==='Backspace'){draft=draft.slice(0,-1);upd()}else if(e.key==='Enter'){$('go1').click()}});
 function sug(){const h=new Date().getHours();return h<11?0:h<17?2:4}
-$('btnAdd').addEventListener('click',()=>{fb('tap');draft='';upd();$('step1').hidden=false;$('step2').hidden=true;show('sEntry','hEntry')});
+$('btnAdd').addEventListener('click',()=>{fb('tap');draft='';editing=null;$('hEntry').textContent='Qual número apareceu no aparelho?';upd();$('step1').hidden=false;$('step2').hidden=true;show('sEntry','hEntry')});
 $('go1').addEventListener('click',()=>{
   if(!draft){fb('warn');$('err1').textContent='Digite o número que apareceu no aparelho.';say('Digite o número que apareceu no aparelho.');return}
   const v=+draft;
   if(v<20||v>600){fb('warn');$('err1').textContent='Confira o número. Ele deve ficar entre 20 e 600.';say('Confira o número.');return}
-  fb('tap');$('sumV').textContent=v;const sg=sug();
-  $('moms').innerHTML=MOSTRA.map(i=>'<button data-m="'+i+'" data-q'+(i===sg?' class="sug"':'')+'>'+MOM[i]+(i===sg?'<small>sugerido agora</small>':'')+'</button>').join('');
-  const n=new Date();$('hora').value=p2(n.getHours())+':'+p2(n.getMinutes());tEd=false;
-  const ont=new Date(n);ont.setDate(n.getDate()-1);$('dHoje').textContent=ddmm(n);$('dOntem').textContent=ddmm(ont);$('dia').max=iso(n);setDia(n);
+  fb('tap');$('sumV').textContent=v;const sg=editing?editing.m:sug();
+  const shown=MOSTRA.includes(sg)?MOSTRA:MOSTRA.concat([sg]);
+  $('moms').innerHTML=shown.map(i=>'<button data-m="'+i+'" data-q'+(i===sg?' class="sug"':'')+'>'+MOM[i]+(i===sg?'<small>'+(editing?'escolhido antes':'sugerido agora')+'</small>':'')+'</button>').join('');
+  const n=new Date(),base=editing?new Date(editing.t):n;$('hora').value=p2(base.getHours())+':'+p2(base.getMinutes());tEd=!!editing;
+  const ont=new Date(n);ont.setDate(n.getDate()-1);$('dHoje').textContent=ddmm(n);$('dOntem').textContent=ddmm(ont);$('dia').max=iso(n);setDia(base);
   $('step1').hidden=true;$('step2').hidden=false;$('hStep2').focus({preventScroll:true});top0('sEntry');
   say(v+'. Agora escolha quando foi.')});
 $('back1').addEventListener('click',()=>{$('step2').hidden=true;$('step1').hidden=false;$('hEntry').focus({preventScroll:true});top0('sEntry')});
@@ -391,12 +421,13 @@ function quando(){if(!tEd)return Date.now();const m=/^(\d{1,2}):(\d{2})/.exec($(
 $('moms').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   const v=+draft,m=+b.dataset.m,t=quando();
   const entry={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),v,m,t};
-  list.unshift(entry);save(K,list);render();done(entry);soon()});
+  const fix=!!editing;if(editing){list=list.filter(x=>x!==editing);queueDel(editing);editing=null}
+  list.unshift(entry);save(K,list);render();done(entry,fix);soon()});
 
 function waLink(txt){return 'https://wa.me/?text='+encodeURIComponent(txt)}
 let lastE=null;
-function done(e){
-  lastE=e;const s=st(e.v);
+function done(e,fix){
+  lastE=e;const s=st(e.v);$('hDone').textContent=fix?'Corrigido!':'Anotado!';
   $('ring').className='ring'+(s==='low'?' low':'');
   $('dV').innerHTML=(+e.v)+'<small> mg/dL</small>';
   $('dS').textContent=STL[s];$('dS').className='ds '+s;
@@ -413,20 +444,20 @@ function done(e){
   if(!okStore){A.hidden=false;A.insertAdjacentHTML('beforeend','<p>Atenção: este celular não guardou a medição. Envie para os filhos.</p>')}
 }
 
-$('dUndo').addEventListener('click',()=>{if(!lastE)return;
-  list=list.filter(x=>x!==lastE);queueDel(lastE);save(K,list);render();soon();
-  draft=String(lastE.v);lastE=null;upd();
-  $('step1').hidden=false;$('step2').hidden=true;show('sEntry','hEntry');
-  fb('del');say('Medição desfeita. Corrija o número, ou toque em Cancelar.')});
+function corrigir(e){editing=e;draft=String(e.v);upd();$('hEntry').textContent='Corrigir: qual é o número certo?';$('step1').hidden=false;$('step2').hidden=true;show('sEntry','hEntry')}
+$('dUndo').addEventListener('click',()=>{if(!lastE)return;const e=lastE;lastE=null;corrigir(e);say('Corrija o número, o dia ou o momento.')});
 
 /* detalhe e apagar */
 let cur=null,undo=null,tTimer=0;
-function openItem(id){cur=list.find(e=>e.id===id);if(!cur)return;const s=st(cur.v);
-  $('iV').textContent=cur.v;$('iS').textContent=STL[s];$('iS').className='ds ic '+s;
-  $('iW').textContent=dayLabel(cur.t)+' às '+hm(cur.t)+' · '+momName(cur.m);
+function openItem(id){cur=list.find(e=>e.id===id);if(!cur)return;const s=st(cur.v);const dl=dayLabel(cur.t);
+  $('hItem').textContent='Medição de '+dl.charAt(0).toLowerCase()+dl.slice(1);
+  $('iV').textContent=cur.v;$('iSt').textContent=STL[s];$('iS').className='sit '+s;
+  $('iFx').textContent='Faixa combinada: '+cfg.min+' a '+cfg.max;
+  $('iH').textContent=hm(cur.t);$('iM').textContent=momName(cur.m);
   $('iAsk').hidden=true;$('iDel').hidden=false;show('sItem')}
 $('iDel').addEventListener('click',()=>{$('iDel').hidden=true;$('iAsk').hidden=false;$('iYes').focus();fb('warn');say('Apagar mesmo?')});
 $('iNo').addEventListener('click',()=>{$('iAsk').hidden=true;$('iDel').hidden=false});
+$('iFix').addEventListener('click',()=>{if(!cur)return;const e=cur;cur=null;$('sItem').hidden=true;open=null;corrigir(e)});
 $('iYes').addEventListener('click',()=>{if(!cur)return;undo=cur;list=list.filter(e=>e!==cur);queueDel(cur);save(K,list);soon();cur=null;close();render();fb('del');say('Medição apagada.');toast('Medição apagada.',true)});
 function toast(msg,canUndo){$('tMsg').textContent=msg;$('tBtn').hidden=!canUndo;$('toast').hidden=false;clearTimeout(tTimer);tTimer=setTimeout(()=>{$('toast').hidden=true;undo=null},canUndo?10000:3500)}
 $('tBtn').addEventListener('click',()=>{if(undo){delq=delq.filter(id=>id!==undo.id);save(KD,delq);undo.s=0;list.push(undo);save(K,list);undo=null;render();soon();fb('ok');say('Medição recuperada.')}$('toast').hidden=true});
@@ -525,6 +556,22 @@ $('syncNow').addEventListener('click',()=>{if(!cfg.codigo){fb('warn');toast('Dig
 window.addEventListener('online',soon);window.addEventListener('offline',paintNuvem);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')soon()});
 setInterval(()=>{if(document.visibilityState==='visible')sync()},300000);
+
+/* instalar */
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let bip=null;
+function paintInst(){$('inst').hidden=standalone()||!!cfg.inst||(cfg.instAdiar||0)>Date.now()}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;paintInst()});
+window.addEventListener('appinstalled',()=>{cfg.inst=1;save(KC,cfg);paintInst();fb('ok');toast('Pronto! Procure o ícone Glicemia na tela do celular.')});
+const PASSOS_IOS=['Toque no botão Compartilhar <span class="ico"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M6 11H5v10h14V11h-1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span> na barra do Safari.','Role a lista e toque em <b>Adicionar à Tela de Início</b> <span class="ico"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span>.','Toque em <b>Adicionar</b>, no canto de cima.'];
+const PASSOS_AND=['Toque nos três pontinhos <span class="ico"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="19" r="2" fill="currentColor"/></svg></span> no canto de cima.','Toque em <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.','Toque em <b>Instalar</b> para confirmar.'];
+$('instGo').addEventListener('click',async()=>{
+  if(bip){try{bip.prompt();const c=await bip.userChoice;bip=null;if(c&&c.outcome==='accepted'){cfg.inst=1;save(KC,cfg);paintInst();return}}catch(e){}}
+  $('passos').innerHTML=(ios?PASSOS_IOS:PASSOS_AND).map(s=>'<li><span>'+s+'</span></li>').join('');show('sInst')});
+$('instNo').addEventListener('click',()=>{cfg.instAdiar=Date.now()+3*864e5;save(KC,cfg);paintInst();toast('Tudo bem. Eu lembro de novo em alguns dias.')});
+if(standalone()&&!cfg.inst){cfg.inst=1;save(KC,cfg)}
+paintInst();
 if(navigator.share){$('nshare').hidden=false;$('nshare').addEventListener('click',async()=>{try{await navigator.share({text:report(days)})}catch(e){}})}
 if('serviceWorker' in navigator)window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
