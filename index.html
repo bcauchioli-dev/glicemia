@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1220);--ink:light-dark(#111827,#f5f6f8);--soft:light-dark(#4b5563,#c3c9d4);--band:light-dark(#1e3a8a,#172554);--card:light-dark(#eef2fb,#18213a);--line:light-dark(#c9d2e6,#33415f);--acc:#ffd23f;--accink:#111827;--wa:#25d366;--waink:#08261a;--low:light-dark(#b91c1c,#ff8a8a);--lowbg:light-dark(#fde8e8,#3a1418);--high:light-dark(#9a3412,#fdba74);--ok:light-dark(#1d4ed8,#a5c4ff);--s:1;--r:1.1rem;--gap:.75rem}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121826);--ink:light-dark(#111827,#e8ebf0);--soft:light-dark(#4b5563,#c3c9d4);--band:light-dark(#1e3a8a,#172554);--card:light-dark(#eef2fb,#1a2238);--line:light-dark(#6b7894,#7c8bad);--acc:#ffd23f;--accink:#111827;--wa:#25d366;--waink:#08261a;--low:light-dark(#b91c1c,#ff8a8a);--lowbg:light-dark(#fde8e8,#3a1418);--high:light-dark(#9a3412,#fdba74);--ok:light-dark(#1d4ed8,#a5c4ff);--s:1;--r:1.1rem;--gap:.75rem}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -24,7 +24,7 @@ html{font-size:min(calc(clamp(17px,4.6vw,20px)*var(--s)),7.4vw);-webkit-text-siz
 body{margin:0;background:var(--bg);color:var(--ink);font:400 1rem/1.35 "Lexend",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:lining-nums tabular-nums;overflow-x:hidden;overflow-wrap:break-word}
 h1,h2,h3,p{margin:0}
 button,input,a.btn,textarea{font:inherit;color:inherit;max-width:100%}
-button,a.btn{min-height:3.2rem;border-radius:var(--r);border:2px solid transparent;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.5rem;text-align:center;text-decoration:none;font-weight:600;line-height:1.2;padding:.6rem 1rem;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button,a.btn{min-height:3.2rem;border-radius:var(--r);border:3px solid transparent;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.5rem;text-align:center;text-decoration:none;font-weight:600;line-height:1.2;padding:.6rem 1rem;cursor:pointer;-webkit-tap-highlight-color:transparent}
 button:active,a.btn:active{transform:scale(.97)}
 :focus-visible{outline:4px solid var(--acc);outline-offset:3px}
 svg{flex:none}
@@ -80,6 +80,8 @@ svg{flex:none}
 .go{width:100%;min-height:4rem;background:var(--acc);color:var(--accink);font-size:1.25rem;box-shadow:0 .25rem 0 #c9a100}
 .ghost{width:100%;background:transparent;border-color:var(--line);font-size:1rem}
 .back{justify-content:flex-start}
+.passo{display:flex;align-items:center;gap:.6rem;font-size:1rem;font-weight:700;color:light-dark(#1e3a8a,#ffd23f)}
+.passo .pb{display:flex;gap:.3rem}.passo i{width:1.8rem;height:.45rem;border-radius:99px;background:var(--line)}.passo i.on{background:currentColor}
 .resumo{background:var(--card);border-radius:var(--r);padding:1rem;display:flex;flex-direction:column;gap:.6rem}
 .rs-v{display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem .45rem}.rs-v b{font-size:min(2.6rem,14vw);line-height:1}.rs-v span{font-size:1rem;color:var(--soft)}
 .rs-q{display:flex;align-items:flex-start;gap:.6rem;font-size:1.15rem;font-weight:600;line-height:1.3}.rs-q svg{color:var(--ok);margin-top:.05em}
@@ -90,7 +92,7 @@ svg{flex:none}
 .seg button[aria-pressed=true]{background:var(--acc);color:var(--accink);border-color:var(--acc)}
 .seg small{font-size:.85rem;font-weight:400}
 .campo{display:flex;flex-direction:column;gap:.3rem;font-size:1rem}
-.campo input,.hm select{width:100%;font-size:1.3rem;min-height:3.2rem;padding:.2rem .7rem;border-radius:.9rem;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.campo input,.hm select{width:100%;font-size:1.3rem;min-height:3.2rem;padding:.2rem .7rem;border-radius:.9rem;border:3px solid var(--line);background:var(--bg);color:var(--ink)}
 .hm{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:.5rem;font-size:1.5rem;font-weight:700}
 .moms{display:flex;flex-direction:column;gap:.55rem}
 .moms button{width:100%;min-height:3.8rem;justify-content:space-between;flex-wrap:wrap;gap:.3rem .6rem;text-align:left;background:var(--card);border-color:var(--line);font-size:1.15rem;padding:.6rem 1rem}
@@ -146,7 +148,7 @@ svg{flex:none}
 .grp{background:var(--card);border-radius:var(--r);padding:1rem;display:flex;flex-direction:column;gap:.6rem}
 .grp h3{font-size:1.1rem}
 .grp label{display:flex;flex-direction:column;gap:.3rem;font-size:1rem}
-.grp input,.grp textarea{width:100%;font-size:1.15rem;min-height:3rem;padding:.4rem .7rem;border-radius:.9rem;border:2px solid var(--line);background:var(--bg)}
+.grp input,.grp textarea{width:100%;font-size:1.15rem;min-height:3rem;padding:.4rem .7rem;border-radius:.9rem;border:3px solid var(--line);background:var(--bg)}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr));gap:.6rem}
 .three{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,4.5rem),1fr));gap:.5rem}
 .three button,.tg{background:var(--bg);border-color:var(--line)}
@@ -198,6 +200,7 @@ svg{flex:none}
 
 <section class="sheet" id="sEntry" role="dialog" aria-modal="true" aria-labelledby="hEntry" hidden>
   <div class="wrap" id="step1">
+    <p class="passo"><span class="pb" aria-hidden="true"><i class="on"></i><i></i></span>Passo 1 de 2</p>
     <h2 id="hEntry" tabindex="-1">Qual número apareceu no aparelho?</h2>
     <div class="disp" aria-live="polite"><b id="dispV">—</b><span>mg/dL</span></div>
     <p class="err" id="err1"></p>
@@ -206,6 +209,7 @@ svg{flex:none}
     <button class="ghost" data-close>Cancelar</button>
   </div>
   <div class="wrap" id="step2" hidden>
+    <p class="passo"><span class="pb" aria-hidden="true"><i class="on"></i><i class="on"></i></span>Passo 2 de 2</p>
     <button class="ghost back" id="back1"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Voltar para o número</button>
     <div class="resumo">
       <div class="rs-v"><b id="sumV"></b><span>mg/dL</span></div>
