@@ -94,6 +94,8 @@ svg{flex:none}
 .campo{display:flex;flex-direction:column;gap:.3rem;font-size:1rem}
 .campo input,.hm select{width:100%;font-size:1.3rem;min-height:3.2rem;padding:.2rem .7rem;border-radius:.9rem;border:3px solid var(--line);background:var(--bg);color:var(--ink)}
 .hm{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:.5rem;font-size:1.5rem;font-weight:700}
+.aviso{background:light-dark(#fff6d6,#2b2610);border:3px solid var(--acc);border-radius:var(--r);padding:1rem;display:flex;flex-direction:column;gap:.7rem;font-size:1.1rem;line-height:1.35;outline:none}
+.aviso b{display:block;margin-top:.3rem}
 .moms{display:flex;flex-direction:column;gap:.55rem}
 .moms button{width:100%;min-height:3.8rem;justify-content:space-between;flex-wrap:wrap;gap:.3rem .6rem;text-align:left;background:var(--card);border-color:var(--line);font-size:1.15rem;padding:.6rem 1rem}
 .moms button.sug{background:var(--acc);color:var(--accink);border-color:var(--acc);box-shadow:0 .2rem 0 #c9a100}
@@ -230,6 +232,11 @@ svg{flex:none}
     </div>
     <h2 id="hStep2" tabindex="-1">Qual momento?</h2>
     <p class="hint">Toque no momento para salvar.</p>
+    <div class="aviso" id="aviso" role="alert" tabindex="-1" hidden>
+      <p id="avisoTxt"></p>
+      <button class="go" id="avisoSim"></button>
+      <button class="ghost" id="avisoNao">Não</button>
+    </div>
     <div class="moms" id="moms"></div>
     <button class="ghost" data-close>Cancelar</button>
   </div>
@@ -376,10 +383,10 @@ function say(txt){$('live').textContent=txt}
 document.addEventListener('click',e=>{const b=e.target.closest('button,a.btn');if(b&&!b.hasAttribute('data-q'))fb('tap')},true);
 
 /* telas */
-let open=null,ret=null;
+let open=null,ret=null,atualizar=false;
 function show(id,focusId){if(open)$(open).hidden=true;else ret=document.activeElement;open=id;$(id).hidden=false;$(id).scrollTop=0;document.body.style.overflow='hidden';const h=$(focusId||$(id).querySelector('h2').id);if(h)h.focus({preventScroll:true});top0(id)}
 function top0(id){try{window.scrollTo(0,0);$(id).scrollTop=0;$(id).firstElementChild.scrollIntoView({block:'start'})}catch(e){}}
-function close(){if(!open)return;$(open).hidden=true;open=null;document.body.style.overflow='';(ret&&ret.isConnected?ret:$('btnAdd')).focus({preventScroll:true})}
+function close(){if(!open)return;$(open).hidden=true;open=null;document.body.style.overflow='';(ret&&ret.isConnected?ret:$('btnAdd')).focus({preventScroll:true});if(atualizar)location.reload()}
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',close));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 
@@ -408,7 +415,7 @@ const iso=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
 function setDia(d){dSel=new Date(d.getFullYear(),d.getMonth(),d.getDate());$('dia').value=iso(dSel);const hoje=new Date();hoje.setHours(0,0,0,0);const diff=Math.round((hoje-dSel)/864e5);const key=diff===0?'0':diff===1?'1':'x';document.querySelectorAll('#dias button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.dia===key)));$('campoDia').hidden=key!=='x'}
 $('hh').innerHTML=Array.from({length:24},(_,i)=>'<option value="'+i+'">'+p2(i)+'</option>').join('');
 $('mm').innerHTML=Array.from({length:60},(_,i)=>'<option value="'+i+'">'+p2(i)+'</option>').join('');
-function pintaQ(){const t=quando();$('sumQ').textContent=dayLabel(t)+', às '+hm(t)}
+function pintaQ(){const t=quando();$('sumQ').textContent=dayLabel(t)+', às '+hm(t);$('aviso').hidden=true;pintaMoms()}
 function fechaQ(){$('quando').hidden=true;$('mudarQ').hidden=false;$('mudarQ').setAttribute('aria-expanded','false')}
 const KEYS=['1','2','3','4','5','6','7','8','9','clr','0','del'];
 $('keys').innerHTML=KEYS.map(k=>k==='del'?'<button class="fn" data-k="del" aria-label="Apagar último número">Apagar</button>':k==='clr'?'<button class="fn" data-k="clr" aria-label="Limpar tudo">Limpar</button>':'<button data-k="'+k+'">'+k+'</button>').join('');
@@ -417,15 +424,22 @@ $('keys').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   if(k==='del')draft=draft.slice(0,-1);else if(k==='clr')draft='';else if(draft.length<3)draft=(draft+k).replace(/^0+/,'');else{fb('warn')}
   upd()});
 document.addEventListener('keydown',e=>{if(open!=='sEntry'||$('step1').hidden)return;if(/^[0-9]$/.test(e.key)&&draft.length<3){draft=(draft+e.key).replace(/^0+/,'');upd()}else if(e.key==='Backspace'){draft=draft.slice(0,-1);upd()}else if(e.key==='Enter'){$('go1').click()}});
-function sug(){const h=new Date().getHours();return h<11?0:h<17?2:4}
+/* sugestão de momento: horário típico de cada momento, aprendido das medições dela */
+function rotina(){const a={0:[],2:[],4:[]};list.forEach(e=>{if(a[e.m]){const d=new Date(e.t);a[e.m].push(d.getHours()*60+d.getMinutes())}});
+  const md=x=>{if(x.length<3)return null;const s=x.slice().sort((p,q)=>p-q);return s[Math.floor(s.length/2)]};
+  const j=md(a[0])??510,al=md(a[2])??840,ja=md(a[4])??1260;return {c1:(j+al)/2,c2:(al+ja)/2}}
+function sugPara(t){const d=new Date(t),min=d.getHours()*60+d.getMinutes(),r=rotina();let s=min<r.c1?0:min<r.c2?2:4;
+  const k=dk(t),feitos=new Set(list.filter(e=>e!==editing&&dk(e.t)===k).map(e=>e.m));
+  if(feitos.has(s)){const falta=[0,2,4].filter(m=>!feitos.has(m));if(falta.length){const dep=falta.filter(m=>m>s);s=dep.length?dep[0]:falta[falta.length-1]}}
+  return s}
+function pintaMoms(){const sg=editing?editing.m:sugPara(quando());const shown=MOSTRA.includes(sg)?MOSTRA:MOSTRA.concat([sg]);
+  $('moms').innerHTML=shown.map(i=>'<button data-m="'+i+'" data-q'+(i===sg?' class="sug"':'')+'>'+MOM[i]+(i===sg?'<small>'+(editing?'escolhido antes':'sugerido')+'</small>':'')+'</button>').join('')}
 $('btnAdd').addEventListener('click',()=>{fb('tap');draft='';editing=null;$('hEntry').textContent='Qual número apareceu no aparelho?';upd();$('step1').hidden=false;$('step2').hidden=true;show('sEntry','hEntry')});
 $('go1').addEventListener('click',()=>{
   if(!draft){fb('warn');$('err1').textContent='Digite o número que apareceu no aparelho.';say('Digite o número que apareceu no aparelho.');return}
   const v=+draft;
   if(v<20||v>600){fb('warn');$('err1').textContent='Confira o número. Ele deve ficar entre 20 e 600.';say('Confira o número.');return}
-  fb('tap');$('sumV').textContent=v;const sg=editing?editing.m:sug();
-  const shown=MOSTRA.includes(sg)?MOSTRA:MOSTRA.concat([sg]);
-  $('moms').innerHTML=shown.map(i=>'<button data-m="'+i+'" data-q'+(i===sg?' class="sug"':'')+'>'+MOM[i]+(i===sg?'<small>'+(editing?'escolhido antes':'sugerido')+'</small>':'')+'</button>').join('');
+  fb('tap');$('sumV').textContent=v;$('aviso').hidden=true;
   const n=new Date(),base=editing?new Date(editing.t):n;$('hh').value=String(base.getHours());$('mm').value=String(base.getMinutes());tEd=!!editing;
   const ont=new Date(n);ont.setDate(n.getDate()-1);$('dHoje').textContent=ddmm(n);$('dOntem').textContent=ddmm(ont);$('dia').max=iso(n);setDia(base);fechaQ();pintaQ();
   $('step1').hidden=true;$('step2').hidden=false;$('hStep2').focus({preventScroll:true});top0('sEntry');
@@ -437,11 +451,22 @@ $('okQ').addEventListener('click',()=>{fechaQ();pintaQ();$('mudarQ').focus()});
 $('dias').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.dia==='x'){document.querySelectorAll('#dias button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));$('campoDia').hidden=false;$('dia').focus();return}const d=new Date();d.setDate(d.getDate()-(+b.dataset.dia));setDia(d);tEd=true;pintaQ()});
 $('dia').addEventListener('change',()=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec($('dia').value);if(!m)return;let d=new Date(+m[1],+m[2]-1,+m[3]);if(d>new Date())d=new Date();setDia(d);tEd=true;pintaQ()});
 function quando(){if(!tEd)return Date.now();const d=new Date(dSel);d.setHours(+$('hh').value||0,+$('mm').value||0,0,0);return d.getTime()}
-$('moms').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  const v=+draft,m=+b.dataset.m,t=quando();
+let pendente=null;
+function salvar(v,m,t){
   const entry={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),v,m,t};
   const fix=!!editing;if(editing){list=list.filter(x=>x!==editing);queueDel(editing);editing=null}
-  list.unshift(entry);save(K,list);render();done(entry,fix);soon()});
+  list.unshift(entry);save(K,list);render();done(entry,fix);soon()}
+function avisar(txt,sim,nao){$('avisoTxt').innerHTML=txt;$('avisoSim').textContent=sim;$('avisoNao').textContent=nao||'';$('avisoNao').hidden=!nao;$('aviso').hidden=false;fb('warn');
+  $('aviso').scrollIntoView({block:'center'});$('aviso').focus({preventScroll:true});say($('avisoTxt').textContent)}
+$('moms').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  const v=+draft,m=+b.dataset.m,t=quando();
+  if(t>Date.now()+120000){pendente={tipo:'futuro'};avisar('Esse horário ainda não chegou: '+esc(dayLabel(t).toLowerCase())+', às '+hm(t)+'.<b>Confira o dia e o horário.</b>','Mudar dia ou horário',false);return}
+  const ja=m===6?null:list.find(x=>x!==editing&&x.m===m&&dk(x.t)===dk(t));
+  if(ja){pendente={tipo:'dup',v,m,t};avisar('Você já anotou “'+esc(MOM[m])+'” nesse dia ('+esc(dayLabel(t).toLowerCase())+'): '+ja.v+' às '+hm(ja.t)+'.','Não anotar de novo','Anotar outra mesmo assim');return}
+  salvar(v,m,t)});
+$('avisoSim').addEventListener('click',()=>{const p=pendente;pendente=null;$('aviso').hidden=true;if(!p)return;
+  if(p.tipo==='dup'){close();toast('Nada foi anotado de novo.')}else{$('mudarQ').click();$('quando').scrollIntoView({block:'start'})}});
+$('avisoNao').addEventListener('click',()=>{const p=pendente;pendente=null;$('aviso').hidden=true;if(p&&p.tipo==='dup')salvar(p.v,p.m,p.t)});
 
 function waLink(txt){return 'https://wa.me/?text='+encodeURIComponent(txt)}
 let lastE=null;
@@ -592,7 +617,7 @@ $('instNo').addEventListener('click',()=>{cfg.instAdiar=Date.now()+3*864e5;save(
 if(standalone()&&!cfg.inst){cfg.inst=1;save(KC,cfg)}
 paintInst();
 if(navigator.share){$('nshare').hidden=false;$('nshare').addEventListener('click',async()=>{try{await navigator.share({text:report(days)})}catch(e){}})}
-if('serviceWorker' in navigator)window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
+if('serviceWorker' in navigator){const tinha=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!tinha||atualizar)return;atualizar=true;if(!open)location.reload()});window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 if(!okStore)$('warn').hidden=false;
 render();paintNuvem();sync();
